@@ -146,9 +146,21 @@
       <ul>
         <li><strong>Who receives it:</strong> AI plan generation is processed by <strong>OpenAI</strong>, a third-party AI service provider, through its API. If we change provider, the app will ask for your consent again.</li>
         <li><strong>What is shared with the AI provider:</strong> Only your high-level training preferences, entered goals, equipment, food preferences, and recent workout/meal completion logs.</li>
-        <li><strong>What is strictly excluded:</strong> Photos, raw Apple HealthKit biometric streams, and sensitive identity data are <strong>strictly excluded</strong> from AI plan requests.</li>
+        <li><strong>What is strictly excluded:</strong> Photos, raw Apple HealthKit biometric streams, and sensitive identity data are <strong>strictly excluded</strong> from AI plan requests. (Photos are only analyzed through the separate, optional AI Photo Review in section 4b.)</li>
         <li><strong>No Public Model Training:</strong> Your personal data is sent solely to compute immediate recommendations and is <strong>never</strong> used to train public foundation models.</li>
-        <li>You can revoke AI planning consent at any time in <em>Settings &rarr; Privacy & Data &rarr; AI sharing</em>.</li>
+        <li>You can revoke AI planning consent at any time in <em>Settings &rarr; Privacy & Data &rarr; AI plan generation</em>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4b. AI Photo Review</h2>
+      <p>Body scan photo review is optional. Photos are analyzed only when you tick "I agree to AI analysis of these photos" for that scan. Nothing is sent if you leave it unticked.</p>
+      <ul>
+        <li><strong>Who receives it:</strong> <strong>OpenAI</strong>, a third-party AI service provider, through its API.</li>
+        <li><strong>What is shared:</strong> only the photos you choose for that scan and your app language. Body proportions are measured on our own servers.</li>
+        <li><strong>Never included:</strong> Apple Health / Health Connect data.</li>
+        <li><strong>No model training:</strong> photos are used only to create your review and are never used to train AI models.</li>
+        <li>If you choose not to save photos, they are not stored after the review. You can delete saved photos at any time in the app.</li>
       </ul>
     </section>
 
@@ -168,7 +180,7 @@
       <p>If you choose to use optional body progress features or attach a screenshot to a support ticket, Setcraft requests camera or photo library access:</p>
       <ul>
         <li>Camera and photo access are strictly optional and only used when you initiate photo capture or selection.</li>
-        <li>Your photos remain private to your account and are never shared publicly or used for model training.</li>
+        <li>Your photos remain private to your account and are never shared publicly or used for model training. They are sent to an AI provider only for AI Photo Review (section 4b), with your consent for that scan.</li>
         <li>You can delete your saved photos at any time in the app.</li>
       </ul>
     </section>
@@ -192,7 +204,7 @@
         <li><strong>Cloudflare</strong> &ndash; network security and content delivery.</li>
         <li><strong>Google Firebase</strong> &ndash; Sign in with Apple / Google Sign-In authentication and push notifications.</li>
         <li><strong>RevenueCat</strong>, <strong>Apple App Store</strong> and <strong>Google Play</strong> &ndash; subscription purchases and status (we never receive your card details).</li>
-        <li><strong>OpenAI</strong> &ndash; AI plan generation, only with your consent (see section 4).</li>
+        <li><strong>OpenAI</strong> &ndash; AI plan generation and AI photo review, only with your consent (see sections 4 and 4b).</li>
         <li><strong>Anthropic or another AI assistant you connect</strong> &ndash; only data you allow through an MCP token (see section 4a).</li>
       </ul>
     </section>
