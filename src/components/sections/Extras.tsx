@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Label, Lines } from '../ui/Lines';
 
 const extras = [
-  { name: 'Daily check-in', text: 'Ten seconds on sleep, energy and soreness. You get a readiness estimate for the day, so you know whether to push or take it easy.', img: '/assets/app/check-in.webp', alt: 'Daily check-in asking about sleep, rest, energy and soreness' },
-  { name: 'Apple Health and Health Connect', text: 'Steps, sleep, heart data and workouts come in on their own. Read-only, and you can switch it off whenever you like.' },
-  { name: 'Apple Watch', text: 'There is a Setcraft app for Apple Watch as well, ready when your workout is.' },
+  { name: 'Muscle readiness', text: 'Check how ready your muscles are before you train. A ten-second check-in on sleep, energy and soreness gives you a readiness estimate for the day, so you know whether to push or take it easy.', img: '/assets/app/check-in.webp', alt: 'Daily check-in asking about sleep, rest, energy and soreness' },
+  { name: 'Apple Health and Health Connect', text: 'Steps, sleep, heart data and workouts come in on their own. Read-only, and you can switch it off whenever you like.', img: '/assets/app/health-sync.webp', alt: 'SetCraft health sync screen reading heart rate, steps, sleep and workouts' },
+  { name: 'Apple Watch', text: 'Manage your workouts and reach SetCraft’s key features right from your wrist. Your phone can stay in the bag.', img: '/assets/app/apple-watch.webp', alt: 'SetCraft on Apple Watch showing a bench press set with a rest timer' },
   { name: 'Exercise library', text: 'Every exercise has a demonstration, the muscles it works, and step-by-step form cues.', img: '/assets/app/exercise-library.webp', alt: 'Incline dumbbell press with target muscles highlighted' },
   { name: 'Rest timer', text: 'Counts down between sets. Add thirty seconds if you need them. Nobody is judging.', img: '/assets/app/rest-timer.webp', alt: 'Rest timer counting down 2:15' },
   { name: 'Progress photos', text: 'An optional photo after a finished workout. Months later, you will be glad you took it.', img: '/assets/app/photo-prompt.webp', alt: 'Workout complete prompt offering to take a progress photo' },
-  { name: 'Works with Claude', text: 'Give Claude read-only access to your plans, workouts and progress, then ask it anything about your training. No photos or health data go along. Revoke it anytime.', img: '/assets/app/claude.webp', alt: 'Setcraft settings for connecting Claude with read-only access' },
+  { name: 'Works with ChatGPT and Claude', text: 'Connect SetCraft to ChatGPT or Claude with MCP, then ask them anything about your plans, workouts and progress. Read-only, no photos or health data, and you can revoke it anytime.', img: '/assets/app/claude.webp', alt: 'SetCraft settings for connecting an AI assistant with read-only access' },
 ];
 
 export function Extras() {
@@ -16,26 +16,41 @@ export function Extras() {
   const list = useRef<HTMLDivElement>(null);
   const float = useRef<HTMLDivElement>(null);
 
-  // On a mouse, the screenshot for the hovered row trails the cursor.
+  // On a mouse, the screenshot for the hovered row trails the cursor, and keeps
+  // tracking it while the page scrolls underneath (wheel or keyboard).
   useEffect(() => {
     const host = list.current, card = float.current;
     if (!host || !card || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    let x = 0, y = 0, tx = 0, ty = 0, frame = 0, placed = false;
+    let x = 0, y = 0, tx = 0, ty = 0, frame = 0, placed = false, inside = false;
+    let cx = 0, cy = 0;
     const tick = () => {
       const dx = tx - x, dy = ty - y;
-      x += dx * 0.14; y += dy * 0.14;
-      const tilt = Math.max(-12, Math.min(12, dx * 0.08));
+      x += dx * 0.18; y += dy * 0.18;
+      const tilt = Math.max(-10, Math.min(10, dx * 0.08));
       card.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)`;
       frame = Math.abs(dx) + Math.abs(dy) > 0.4 ? requestAnimationFrame(tick) : 0;
     };
-    const move = (event: PointerEvent) => {
+    const aim = () => {
       const box = host.getBoundingClientRect();
-      tx = event.clientX - box.left; ty = event.clientY - box.top;
+      tx = cx - box.left; ty = cy - box.top;
       if (!placed) { x = tx; y = ty; placed = true; }
       if (!frame) frame = requestAnimationFrame(tick);
     };
+    const move = (event: PointerEvent) => { cx = event.clientX; cy = event.clientY; inside = true; aim(); };
+    const leave = () => { inside = false; placed = false; };
+    const scroll = () => {
+      if (!inside) return;
+      // The cursor stays put while the list moves: find which row is under it now.
+      const box = host.getBoundingClientRect();
+      if (cy < box.top || cy > box.bottom || cx < box.left || cx > box.right) { inside = false; placed = false; setActive(null); return; }
+      const rows = host.querySelectorAll<HTMLLIElement>('.extras__list li');
+      rows.forEach((row, i) => { const r = row.getBoundingClientRect(); if (cy >= r.top && cy < r.bottom) setActive(i); });
+      aim();
+    };
     host.addEventListener('pointermove', move);
-    return () => { host.removeEventListener('pointermove', move); cancelAnimationFrame(frame); };
+    host.addEventListener('pointerleave', leave);
+    window.addEventListener('scroll', scroll, { passive: true });
+    return () => { host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave); window.removeEventListener('scroll', scroll); cancelAnimationFrame(frame); };
   }, []);
 
   return <section className="extras" data-mood="listening" aria-labelledby="extras-title">
