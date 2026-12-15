@@ -39,7 +39,7 @@ export function MeetMochi() {
       <Label index="01">The coach</Label>
       <div className="head">
         <h2 id="mochi-title" className="display" data-lines><Lines lines={['This is', <em>Mochi.</em>]} /></h2>
-        <p className="lede" data-reveal>Mochi is the AI coach inside Setcraft. It asks a handful of questions, builds your first week, and gets far too excited when you beat last week’s numbers.</p>
+        <p className="lede" data-reveal>Meet the AI coach inside SetCraft. Mochi asks a handful of questions, builds your first week, and gets far too excited when you beat last week’s numbers.</p>
       </div>
       <div className="mochi-stage" ref={ref}>
         <div className="mochi-me">

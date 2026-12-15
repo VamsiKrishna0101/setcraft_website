@@ -16,7 +16,7 @@ export function ScreenViewerProvider({ children }: { children: ReactNode }) {
   return <ScreenViewerContext.Provider value={setSelection}>
     {children}
     <dialog ref={dialog} className="viewer" aria-labelledby="viewer-title" onClose={() => setSelection(null)} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-      <div className="viewer__head"><div><span className="eyebrow">Inside Setcraft</span><h2 id="viewer-title">{item?.title ?? 'App preview'}</h2></div><button className="icon-btn" aria-label="Close app preview" onClick={() => dialog.current?.close()}><X size={20} /></button></div>
+      <div className="viewer__head"><div><span className="eyebrow">Inside SetCraft</span><h2 id="viewer-title">{item?.title ?? 'App preview'}</h2></div><button className="icon-btn" aria-label="Close app preview" onClick={() => dialog.current?.close()}><X size={20} /></button></div>
       {item && <img className="viewer__img" src={item.src} alt={item.alt} />}
       <p className="viewer__note">Actual app screen · Demonstration data</p>
     </dialog>
