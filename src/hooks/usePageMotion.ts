@@ -42,14 +42,11 @@ export function usePageMotion(root: RefObject<HTMLDivElement | null>) {
       });
       gsap.from('.plate', { scale: 0.6, opacity: 0, duration: 1.2, ease: 'elastic.out(1, 0.6)', clearProps: 'all', scrollTrigger: { trigger: '.plate', start: 'top 85%', once: true } });
       gsap.from('.member__inc li', { scale: 0.6, opacity: 0, duration: 0.7, stagger: 0.04, ease: 'back.out(2)', clearProps: 'all', scrollTrigger: { trigger: '.member__inc', start: 'top 92%', once: true } });
-      gsap.from('.download .toy', { y: -220, opacity: 0, duration: 1.2, ease: 'bounce.out', clearProps: 'all', scrollTrigger: { trigger: '.download', start: 'top 60%', once: true } });
-      gsap.from('.footer__word span', { yPercent: 105, duration: 1.2, stagger: 0.05, ease: 'expo.out', clearProps: 'all', scrollTrigger: { trigger: '.footer__word', start: 'top 92%', once: true } });
+      gsap.from('.preview__card', { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', clearProps: 'all', scrollTrigger: { trigger: '.preview', start: 'top 60%', once: true } });
 
-      // Only three things are tied to the scroll position itself.
+      // Only two things are tied to the scroll position itself.
       gsap.fromTo('.statement .w', { opacity: 0.14 }, { opacity: 1, stagger: 0.06, ease: 'none', scrollTrigger: { trigger: '.statement__text', start: 'top 78%', end: 'bottom 55%', scrub: true } });
       gsap.from('.statement__peek', { yPercent: 110, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'center bottom', end: 'bottom bottom', scrub: true } });
-      const vertical = window.matchMedia('(max-width: 900px)').matches;
-      gsap.from('.member__rule', { [vertical ? 'scaleY' : 'scaleX']: 0, ease: 'none', scrollTrigger: { trigger: '.member__track', start: 'top 85%', end: 'top 35%', scrub: true } });
 
       // Buttons lean toward the cursor.
       if (finePointer) {

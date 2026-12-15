@@ -104,7 +104,7 @@ export function Mochi({ size = 160, mood = 'listening', talking = false, followP
   const mouthOpen = cheering || talking;
   const classes = `mochi mochi--${mood}${talking ? ' mochi--talking' : ''}${still ? ' mochi--still' : ''} ${className}`;
 
-  return <svg ref={ref} className={classes} width={size} height={size} viewBox="0 0 200 200" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} overflow="visible">
+  return <svg ref={ref} className={classes} width={size} height={size} style={{ '--ms': `${size}px` } as React.CSSProperties} viewBox="0 0 200 200" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} overflow="visible">
     <defs>
       <radialGradient id={`${id}-body`} gradientUnits="userSpaceOnUse" cx="-26.2" cy="-41.1" r="157">
         <stop offset="0" stopColor="#FFD3C4" /><stop offset=".5" stopColor="#FF9A84" /><stop offset="1" stopColor="#F06A5C" />
