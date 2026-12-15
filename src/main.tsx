@@ -7,9 +7,9 @@ import '@fontsource-variable/fraunces/full-italic.css';
 import './styles/site.css';
 import './styles/sections.css';
 
-// The creator portal is its own page at /creator; loaded only when visited.
+// The creator program lives at /creator, and creators share /c/CODE links. Loaded only when visited.
 const CreatorPortal = lazy(() => import('./creator/CreatorPortal').then(m => ({ default: m.CreatorPortal })));
-const isCreatorPortal = /^\/creator(\/|$)/.test(window.location.pathname);
+const isCreatorPortal = /^\/(creator(\/|$)|c\/.)/.test(window.location.pathname);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

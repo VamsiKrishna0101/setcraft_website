@@ -80,6 +80,20 @@ h2.display{font-size:clamp(calc(48px*var(--s)),7.6vw,calc(128px*var(--s)))}
 .header__nav{display:flex;gap:4px;margin-inline:auto}
 .header__nav a{padding:9px 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--mute);transition:color .25s,background .25s}
 .header__nav a:hover{color:var(--ink);background:rgba(26,17,20,.06)}
+.header__creator{background:rgba(255,138,115,.26);color:var(--ink)}
+.header__nav+.header__creator{margin-right:-16px}
+/* Desktop capsule: full width at the top of the page, then it draws in around its own content. */
+@media (min-width:1025px){
+  .header__bar{width:min(100% - var(--gutter)*2,1440px);height:64px;gap:16px;padding:0 10px 0 14px;transition:width .6s var(--ease),background .4s var(--ease),border-color .4s var(--ease),box-shadow .4s var(--ease)}
+  .header--solid .header__bar{width:min(100% - var(--gutter)*2,1060px)}
+  .header__bar .brand{font-size:18px}
+  .header__bar .brand img{width:36px;height:36px}
+  .header__nav{gap:2px}
+  .header__nav a{padding:10px 15px;font-size:15px}
+  .header__bar .btn{height:44px;padding:0 20px;font-size:15px}
+  .header__nav+.header__creator{margin-right:-8px}
+}
+@media (min-width:901px) and (max-width:1024px){.header__bar{gap:14px}.header__nav{gap:0}.header__nav a{padding:9px 10px}.header__nav+.header__creator{margin-right:-6px}.header__bar .btn{flex:none;padding:0 15px}}
 .header__menu{display:none;margin-left:auto;width:44px;height:44px;place-items:center;border-radius:50%}
 .mobile-nav{margin:calc(8px*var(--s)) var(--gutter) 0;padding:calc(10px*var(--s));max-height:calc(100svh - calc(96px*var(--s)));overflow-y:auto;border-radius:calc(30px*var(--s));background:var(--card);border:1px solid rgba(26,17,20,.08);box-shadow:0 calc(30px*var(--s)) calc(60px*var(--s)) calc(-28px*var(--s)) rgba(26,17,20,.55);color:var(--ink);pointer-events:auto;transform-origin:90% 0;animation:menu-pop .5s var(--spring)}
 @keyframes menu-pop{from{opacity:0;transform:translateY(calc(-10px*var(--s))) scale(.92)}}
@@ -206,7 +220,7 @@ h2.display{font-size:clamp(calc(48px*var(--s)),7.6vw,calc(128px*var(--s)))}
 .store-badge img{height:calc(52px*var(--s));width:auto}
 
 @media (max-width:900px){
-  .header__nav,.header__cta{display:none}
+  .header__nav,.header__cta,.header__creator{display:none}
   .header__menu{display:inline-grid}
   .companion{width:calc(62px*var(--s));height:calc(62px*var(--s))}
   .companion .mochi{width:calc(44px*var(--s));height:calc(44px*var(--s))}

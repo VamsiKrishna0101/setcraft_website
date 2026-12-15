@@ -1,6 +1,7 @@
 {
   "rewrites": [
-    { "source": "/creator", "destination": "/index.html" },
-    { "source": "/creator/(.*)", "destination": "/index.html" }
+    { "source": "/creator", "destination": "/creator.html" },
+    { "source": "/creator/(.*)", "destination": "/creator.html" },
+    { "source": "/c/(.*)", "destination": "/index.html" }
   ]
 }

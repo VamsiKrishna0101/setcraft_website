@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
-Disallow: /creator
+Disallow: /creator/login
+Disallow: /creator/forgot
+Disallow: /creator/verify
+Disallow: /creator/set-password
+Disallow: /creator/dashboard
+Disallow: /creator/admin
 
 Sitemap: https://www.setcraft.fit/sitemap.xml

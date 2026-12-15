@@ -55,7 +55,7 @@ export const story = [
 ];
 
 export const faqs = [
-  { question: 'Who is Mochi?', answer: 'Mochi is the AI coach inside SetCraft. Mochi guides you through setup, builds your first training week around your answers, and cheers you on when you finish a workout, beat your last set or keep a streak going.' },
+  { question: 'Who is Mochi?', answer: 'Mochi is your personal AI coach and your little training companion inside SetCraft. Mochi gets to know you, builds a plan around your goals, and is there to help whenever you need a hand in the app. Finish a workout, beat your last set or keep a streak going, and nobody cheers louder. You do the lifting, and Mochi is with you for every set.' },
   { question: 'Which languages does SetCraft speak?', answer: 'Ten: English, Deutsch, Schweizerdeutsch, Français, Svenska, Norsk, Dansk, Nederlands, Español and Italiano. You pick one when you start and can change it anytime in Settings.' },
   { question: 'Can I train at home or in the gym?', answer: 'Both, or a mix of the two. Your plan takes your training location and the equipment you actually have into account, from a pair of dumbbells to a full gym.' },
   { question: 'Is SetCraft good for beginners?', answer: 'Yes. Setup asks about your experience, and every exercise has instructions and anatomy so you know what to do and which muscles it works.' },

@@ -21,6 +21,7 @@ export function Footer({ onUnavailable }: { onUnavailable: (title: string) => vo
             <span className="store__soon">Soon</span>
           </button>
         </div>
+        <div className="store__more">
         <a className="store__gram" href={site.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Follow Mochi on Instagram, @setcraft.fit">
           <span className="store__polaroid" aria-hidden="true">
             <span className="store__polaroid-in">
@@ -39,6 +40,15 @@ export function Footer({ onUnavailable }: { onUnavailable: (title: string) => vo
           </span>
 
         </a>
+        <a className="store__gram store__creator" href="/creator">
+          <span className="store__coupon" aria-hidden="true"><Mochi size={58} mood="cheer" still /><span><b>YOU</b><small>your code</small></span></span>
+          <span className="store__gram-copy">
+            <b>Got followers?</b>
+            <span>Share SetCraft with them and get paid.</span>
+            <span className="store__gram-btn">Become a creator</span>
+          </span>
+        </a>
+        </div>
       </div>
 
       <div className={`store__qrzone${excited ? ' is-excited' : ''}`} onPointerEnter={() => setExcited(true)} onPointerLeave={() => setExcited(false)}>
