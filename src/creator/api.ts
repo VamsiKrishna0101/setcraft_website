@@ -27,7 +27,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...init.headers },
     });
   } catch {
-    throw new ApiError('Could not reach Setcraft. Check your connection and try again.', 0);
+    throw new ApiError('Could not reach SetCraft. Check your connection and try again.', 0);
   }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {

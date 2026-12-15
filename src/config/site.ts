@@ -1,12 +1,12 @@
 /** Add verified public destinations here when the store listings are ready. */
 export const site = {
-  name: 'Setcraft',
-  appStoreUrl: '',
+  name: 'SetCraft',
+  appStoreUrl: 'https://apps.apple.com/app/setcraft-ai-workout-planner/id6831456886',
   googlePlayUrl: '',
   privacyUrl: '/privacy.html',
   termsUrl: '/terms.html',
   supportEmail: 'support@setcraft.fit',
-  instagramUrl: '',
+  instagramUrl: 'https://www.instagram.com/setcraft.fit/',
 } as const;
 
 export const navigation = [

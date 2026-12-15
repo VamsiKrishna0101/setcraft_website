@@ -13,12 +13,12 @@ const monthName = (ym: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateStr
 export function CreatorPortal() {
   const [token, setToken] = useState<string | null>(() => session.get());
   const signOut = useCallback(() => { session.clear(); setToken(null); }, []);
-  useEffect(() => { document.title = 'Creator portal — Setcraft'; }, []);
+  useEffect(() => { document.title = 'Creator portal — SetCraft'; }, []);
   return <div className="cp">
     <header className="cp__top wrap">
-      <a className="brand" href="/" aria-label="Setcraft home">
+      <a className="brand" href="/" aria-label="SetCraft home">
         <img src="/assets/setcraft-logo.png" alt="" width="32" height="32" />
-        <span>Setcraft <span className="cp__tag">Creators</span></span>
+        <span>SetCraft <span className="cp__tag">Creators</span></span>
       </a>
       {token
         ? <button className="btn btn--ghost btn--sm" onClick={signOut}><LogOut size={16} /> Sign out</button>
@@ -45,13 +45,13 @@ function Login({ onSignedIn }: { onSignedIn: (token: string) => void }) {
   return <section className="cp-login">
     <p className="label label--bare">Creator partners</p>
     <h1 className="display cp-login__title">Your code, <em>your numbers.</em></h1>
-    <p className="lede">Sign in with the email and password Setcraft gave you to see who joined with your code and what you’ve earned.</p>
+    <p className="lede">Sign in with the email and password SetCraft gave you to see who joined with your code and what you’ve earned.</p>
     <form className="cp-card cp-form" onSubmit={submit} noValidate>
       <label>Email<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
       <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
       {error && <p className="cp-error" role="alert">{error}</p>}
       <button className="btn btn--solid" type="submit" disabled={busy || !email || !password}>{busy ? 'Signing in…' : 'Sign in'}</button>
-      <p className="cp-note">Don’t have an account? Partner accounts are created by Setcraft. Contact your partner manager.</p>
+      <p className="cp-note">Don’t have an account? Partner accounts are created by SetCraft. Contact your partner manager.</p>
     </form>
   </section>;
 }

@@ -11,7 +11,7 @@ import { Languages } from './components/sections/Languages';
 import { Extras } from './components/sections/Extras';
 import { Membership } from './components/sections/Membership';
 import { Faq } from './components/sections/Faq';
-import { Download } from './components/sections/Download';
+import { WeekPreview } from './components/sections/WeekPreview';
 import { AvailabilityDialog } from './components/ui/AvailabilityDialog';
 import { Companion } from './components/mochi/Companion';
 import { usePageMotion } from './hooks/usePageMotion';
@@ -34,9 +34,9 @@ export function App() {
       <Extras />
       <Membership />
       <Faq />
-      <Download onUnavailable={setDialog} />
+      <WeekPreview onUnavailable={setDialog} />
     </main>
-    <Footer />
+    <Footer onUnavailable={setDialog} />
     <Companion />
     <AvailabilityDialog title={dialog} onClose={() => setDialog(null)} />
   </div>;
