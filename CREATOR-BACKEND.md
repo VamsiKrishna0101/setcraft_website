@@ -8,6 +8,35 @@ endpoint is in `src/creator/demo.ts`. Run `npm run dev:demo` to click through al
 The frontend developer has not seen the backend code. Where the backend already does something (`/api/creator/login`,
 `/api/creator/me/dashboard`, the in-app "Have a code?" box), extend it instead of building it twice.
 
+## Start here
+
+Build in this order. Each step can be tested on its own.
+
+| Step | Build | Done when |
+|---|---|---|
+| 1 | Tables from section 5, and the super admin account by script | The script runs on a copy of your database |
+| 2 | `role` in `/api/creator/login`, plus forgot and set password | The admin can log in and reach `/creator/admin` |
+| 3 | Applications: submit, confirm email, list, note, accept, reject | A test application becomes a creator who can set a password |
+| 4 | Codes: public lookup, clicks, and saving who used which code in the app | A test user's code is saved in `creator_attributions` |
+| 5 | RevenueCat webhook, earnings and the daily job | The money cases in section 9 pass |
+| 6 | New dashboard fields, profile, password and payout details | The creator sees a real pending earning |
+| 7 | Withdrawals for creator and admin | The full path works: withdraw, pay, shown as paid |
+| 8 | Sign in with Google | An accepted creator can log in, a stranger gets `403` |
+
+To run the website against your local backend: create `.env.local` with `VITE_API_URL=http://localhost:8000`, then
+`npm install` and `npm run dev`. Allow `http://127.0.0.1:5173` and `http://localhost:5173` in CORS while developing.
+
+**Creators you already have.** They have one percentage and no deal history. For each one, add a `creator_terms` row
+(`percent`, their current share, `every`, no limit) and link their existing members to it. Confirm this matches how they are
+paid today before running it. Past earnings must not change.
+
+**Ask the owner before you build:**
+
+1. Which discount percentages have an App Store offer?
+2. How does the "Have a code?" box in the app save the code today?
+3. Is there a minimum withdrawal? There is none now.
+4. Which address sends emails, and which address gets withdrawal alerts?
+
 ## 1. How the program works
 
 1. A creator applies at `/creator/apply`, including what they want to earn and any questions.
@@ -85,6 +114,7 @@ payment ─> pending ─(30 days)─> ready ─(creator withdraws)─> requested
 
 - One member belongs to one creator: the first valid creator code they use before their first payment. Lock it.
 - Reject a creator using their own code (same account or email).
+- If a member deletes their SetCraft account, change `app_user_id` in `creator_attributions` to a random value (`creator_earnings` follows by itself). The earning stays, the person is gone.
 - Turning a code off stops new people using it. Existing members keep earning for the creator under their deal.
 
 ## 4. Connecting codes to payments
@@ -113,7 +143,7 @@ Delivery rules: [webhooks](https://www.revenuecat.com/docs/integrations/webhooks
 | `INITIAL_PURCHASE`, `period_type` = `TRIAL` | Mark the member as `Trial`. No earning |
 | `INITIAL_PURCHASE`, `price` > 0 | Create an earning |
 | `RENEWAL`, `price` > 0 | First real payment after a trial (`is_trial_conversion`) counts as payment 1. Later ones count only with `basis = every`, within `maxPayments` |
-| `CANCELLATION`, `cancel_reason` = `CUSTOMER_SUPPORT` | A refund. Reverse the earning for that `transaction_id`, or add a clawback if already paid |
+| `CANCELLATION`, `cancel_reason` = `CUSTOMER_SUPPORT` | A refund. Reverse the earning for that `transaction_id`. If it is already `requested` or `paid`, add a clawback row with status `ready` instead |
 | `CANCELLATION`, other reasons | Auto-renew is off. Mark `Cancelled`. Earnings stay |
 | `REFUND_REVERSED` | Undo the reversal or clawback |
 | Anything else | Answer 200 and ignore |
@@ -215,7 +245,7 @@ create table creator_withdrawals (
 create table creator_earnings (
   id uuid primary key default gen_random_uuid(),
   creator_id uuid not null references creators(id),
-  app_user_id text not null references creator_attributions(app_user_id),
+  app_user_id text not null references creator_attributions(app_user_id) on update cascade,
   kind text not null default 'earning' check (kind in ('earning','clawback')),
   transaction_id text not null, payment_number int not null,
   currency char(3) not null, amount numeric(12,2) not null,
@@ -284,7 +314,7 @@ because the page shows that text as it is. Signed-in calls send `Authorization: 
 | `PATCH /api/creator/me/profile` | `{name,country,contactMethod,contactValue}` | `{data:Profile}` |
 | `POST /api/creator/me/password` | `{currentPassword,newPassword}` | `{token}`. Signs out other devices |
 | `POST /api/creator/me/withdrawals` | `{currency,amount}` | `{}`. In one transaction: lock the creator's row, recalculate the ready balance, answer `409` if it is not equal to `amount`, `422` if there are no payout details, then create the withdrawal and move those earnings (and clawbacks) to `requested` |
-| `PUT /api/creator/me/payout-method` | `{type,account,currentPassword}` | `{data:Profile}`. Email the creator that this changed |
+| `PUT /api/creator/me/payout-method` | `{type,account,currentPassword}` | `{data:Profile}`. Email the creator that this changed. A creator who only uses Google has no password yet, so answer `403` and tell them to set one with "Forgot your password?" |
 
 **Dashboard.** The page still works with the current response. Add these fields to switch on the new parts:
 
@@ -372,3 +402,387 @@ The invite is sent by the admin from the page. Sending it by email as well is op
 | Two admins record the same withdrawal | Second gets `409` |
 | Creator calls an `/api/admin` address | `403` |
 | Member enters a second creator's code | First creator keeps the member |
+
+## 10. Example requests and responses
+
+Invented people and numbers, taken from the demo. Lists are shortened. Dates are ISO 8601 in UTC, amounts are numbers, countries are two-letter codes.
+
+**`POST /api/creator/applications`, request**
+
+```json
+{
+  "name": "Lena Fischer",
+  "email": "lena@demo.test",
+  "country": "DE",
+  "contactMethod": "instagram",
+  "contactValue": "@lena.lifts",
+  "channels": [
+    {
+      "platform": "instagram",
+      "handle": "lena.lifts",
+      "followers": 48200,
+      "avgViews": 21000,
+      "url": "https://instagram.com/lena.lifts"
+    }
+  ],
+  "experience": "1to3",
+  "earningsPreference": "custom",
+  "earningsNote": "$7 for each member.",
+  "questions": "Can I try the app first?",
+  "acceptedRules": true
+}
+```
+
+**`GET /api/creator/codes/MAYA20`**
+
+```json
+{"data": {"code": "MAYA20", "creatorName": "Maya Torres", "discountPercent": 20, "isActive": true}}
+```
+
+**`GET /api/creator/me/dashboard`**
+
+```json
+{
+  "data": {
+    "creator": {
+      "name": "Maya Torres",
+      "email": "maya@demo.test",
+      "revenueSharePct": 0,
+      "terms": {"type": "fixed", "value": 5, "currency": "USD", "basis": "first", "maxPayments": null}
+    },
+    "holdDays": 30,
+    "codes": [{"code": "MAYA20", "discountPercent": 20, "isActive": true, "signups": 41, "paying": 18}],
+    "counts": {"signups": 41, "paying": 18, "codeEnteredOnly": 21, "refunded": 2},
+    "totals": {
+      "USD": {
+        "gross": 719.82,
+        "tax": 61.4,
+        "storeFee": 98.8,
+        "net": 559.62,
+        "earned": 90,
+        "pending": 30,
+        "payable": 25,
+        "paid": 35
+      }
+    },
+    "monthly": [{"month": "2026-12", "currency": "USD", "payments": 6, "gross": 239.94, "net": 186.5, "earned": 30}],
+    "signups": [
+      {
+        "code": "MAYA20",
+        "signedUpAt": "2026-12-14T10:44:46Z",
+        "status": "Code entered",
+        "plan": null,
+        "payments": 0,
+        "lastPaymentAt": null,
+        "earned": 0,
+        "currency": null,
+        "earningStatus": null,
+        "readyAt": null
+      },
+      {
+        "code": "MAYA20",
+        "signedUpAt": "2026-11-28T10:44:46Z",
+        "status": "Paying",
+        "plan": "Annual",
+        "payments": 1,
+        "lastPaymentAt": "2026-12-12T10:44:46Z",
+        "earned": 5,
+        "currency": "USD",
+        "earningStatus": "pending",
+        "readyAt": "2027-01-11T10:44:46Z"
+      },
+      {
+        "code": "MAYA20",
+        "signedUpAt": "2026-10-27T10:44:46Z",
+        "status": "Paying",
+        "plan": "Annual",
+        "payments": 1,
+        "lastPaymentAt": "2026-11-10T10:44:46Z",
+        "earned": 5,
+        "currency": "USD",
+        "earningStatus": "ready",
+        "readyAt": null
+      }
+    ],
+    "clicks": [{"platform": "tiktok", "clicks": 812}, {"platform": "instagram", "clicks": 337}],
+    "withdrawals": [
+      {
+        "id": "p1",
+        "amount": 35,
+        "currency": "USD",
+        "status": "paid",
+        "requestedAt": "2026-12-02T10:44:46Z",
+        "paidAt": "2026-12-03T10:44:46Z",
+        "reference": "PayPal DEMO-001"
+      }
+    ]
+  }
+}
+```
+
+**`GET /api/creator/me/profile`**
+
+```json
+{
+  "data": {
+    "name": "Maya Torres",
+    "email": "maya@demo.test",
+    "country": "US",
+    "contactMethod": "email",
+    "contactValue": "maya@demo.test",
+    "payoutMethod": {"type": "paypal", "account": "maya@demo.test"}
+  }
+}
+```
+
+**`GET /api/admin/creator-applications`**
+
+```json
+{
+  "data": {
+    "items": [
+      {
+        "id": "67y3anre",
+        "status": "new",
+        "emailVerified": true,
+        "createdAt": "2026-12-14T10:44:46Z",
+        "adminNote": "",
+        "followers": 139700,
+        "avgViews": 64000,
+        "score": 86,
+        "name": "Lena Fischer",
+        "email": "lena@demo.test",
+        "country": "DE",
+        "contactMethod": "instagram",
+        "contactValue": "@lena.lifts",
+        "channels": [
+          {
+            "platform": "instagram",
+            "handle": "lena.lifts",
+            "followers": 48200,
+            "avgViews": 21000,
+            "url": "https://instagram.com/lena.lifts"
+          },
+          {
+            "platform": "tiktok",
+            "handle": "lenalifts",
+            "followers": 91500,
+            "avgViews": 64000,
+            "url": "https://tiktok.com/lenalifts"
+          }
+        ],
+        "experience": "1to3",
+        "earningsPreference": "custom",
+        "earningsNote": "$7 for each member. I can post 3 videos a month.",
+        "questions": "Can I get a few months of SetCraft free so I can show my real workouts?"
+      }
+    ],
+    "total": 4,
+    "page": 1,
+    "pageSize": 20,
+    "newCount": 4,
+    "withdrawalCount": 1
+  }
+}
+```
+
+**`POST /api/admin/creator-applications/:id/accept`, request**
+
+```json
+{
+  "code": "LENA20",
+  "discountPercent": 20,
+  "terms": {"type": "percent", "value": 25, "currency": "USD", "basis": "every", "maxPayments": 12}
+}
+```
+
+**The same call, response**
+
+```json
+{
+  "data": {
+    "creatorId": "c-67y3anre",
+    "name": "Lena Fischer",
+    "email": "lena@demo.test",
+    "code": "LENA20",
+    "contactMethod": "instagram",
+    "contactValue": "@lena.lifts",
+    "inviteUrl": "https://www.setcraft.fit/creator/set-password#token=ONE_TIME_TOKEN",
+    "expiresAt": "2026-12-22T10:44:47Z"
+  }
+}
+```
+
+**`GET /api/admin/creators`**
+
+```json
+{
+  "data": [
+    {
+      "id": "c-maya",
+      "name": "Maya Torres",
+      "email": "maya@demo.test",
+      "isActive": true,
+      "hasSetPassword": true,
+      "joinedAt": "2026-09-14T10:44:46Z",
+      "contactMethod": "email",
+      "contactValue": "maya@demo.test",
+      "code": "MAYA20",
+      "discountPercent": 20,
+      "terms": {"type": "fixed", "value": 5, "currency": "USD", "basis": "first", "maxPayments": null},
+      "signups": 41,
+      "paying": 18,
+      "refunded": 2,
+      "clicks": 1264,
+      "balances": [{"currency": "USD", "pending": 30, "payable": 25, "paid": 35}]
+    }
+  ]
+}
+```
+
+**`GET /api/admin/creator-withdrawals`**
+
+```json
+{
+  "data": {
+    "requests": [
+      {
+        "id": "w-noah",
+        "name": "Noah Berg",
+        "email": "noah@demo.test",
+        "currency": "EUR",
+        "amount": 41.75,
+        "subscriptions": 4,
+        "requestedAt": "2026-12-14T10:44:46Z",
+        "payoutMethod": {"type": "wise", "account": "@noahberg"}
+      }
+    ],
+    "history": [
+      {
+        "id": "p1",
+        "creatorName": "Maya Torres",
+        "amount": 35,
+        "currency": "USD",
+        "status": "paid",
+        "requestedAt": "2026-12-02T10:44:46Z",
+        "paidAt": "2026-12-03T10:44:46Z",
+        "reference": "PayPal DEMO-001"
+      }
+    ]
+  }
+}
+```
+
+While a withdrawal is `requested`, send `paidAt` as `null` and `reference` as an empty string.
+
+## 11. Every data shape
+
+A copy of `src/creator/types.ts`, so this file works on its own. If the two ever differ, the code is right.
+
+```ts
+export type Role = 'creator' | 'admin';
+export type PlatformId = 'tiktok' | 'instagram' | 'youtube' | 'whatsapp' | 'linkedin' | 'x' | 'reddit' | 'other';
+export type ContactMethod = 'email' | 'whatsapp' | 'sms' | 'instagram' | 'tiktok' | 'telegram';
+export type Experience = 'new' | 'under1' | '1to3' | 'over3';
+
+/** How one creator earns. Set by the super admin, different for every creator. */
+export interface Terms {
+  /** fixed: `value` is an amount in `currency`. percent: `value` is a % of net revenue. */
+  type: 'fixed' | 'percent';
+  value: number;
+  /** Only used when type is "fixed". */
+  currency: string;
+  /** first: a customer's first payment only. every: renewals too. */
+  basis: 'first' | 'every';
+  /** With basis "every": stop after this many payments per customer. null means no limit. */
+  maxPayments: number | null;
+}
+
+export interface Channel { platform: PlatformId; handle: string; url: string; followers: number; avgViews: number }
+
+export interface ApplicationInput {
+  name: string;
+  email: string;
+  country: string;
+  contactMethod: ContactMethod;
+  contactValue: string;
+  channels: Channel[];
+  experience: Experience;
+  /** standard: happy to hear our offer. custom: has an expectation, described in `earningsNote`. */
+  earningsPreference: 'standard' | 'custom';
+  earningsNote: string;
+  questions: string;
+  acceptedRules: boolean;
+}
+
+export type ApplicationStatus = 'new' | 'accepted' | 'rejected';
+export interface Application extends Omit<ApplicationInput, 'acceptedRules'> {
+  id: string;
+  status: ApplicationStatus;
+  emailVerified: boolean;
+  createdAt: string;
+  followers: number;
+  avgViews: number;
+  /** 0 to 100. The formula is in CREATOR-BACKEND.md. */
+  score: number;
+  adminNote: string;
+}
+
+export interface ApplicationFilters {
+  status: ApplicationStatus | 'all';
+  search: string;
+  platform: PlatformId | 'all';
+  experience: Experience | 'all';
+  minFollowers: number;
+  minViews: number;
+  /** Applied within the last N days. 0 means any time. */
+  days: number;
+  sort: 'score' | 'newest' | 'oldest' | 'followers' | 'views';
+  page: number;
+}
+export interface Page<T> { items: T[]; total: number; page: number; pageSize: number }
+
+export interface Invite { creatorId: string; name: string; email: string; code: string; inviteUrl: string; expiresAt: string; contactMethod: ContactMethod; contactValue: string }
+
+export interface Totals { gross: number; tax: number; storeFee: number; net: number; earned: number; pending: number; payable: number; paid: number; /** Withdrawal asked for, not sent yet. */ requested?: number }
+export type SignupStatus = 'Code entered' | 'Trial' | 'Paying' | 'Cancelled' | 'Refunded';
+export type EarningStatus = 'pending' | 'ready' | 'requested' | 'paid' | 'reversed';
+
+/**
+ * The first block is what the live backend already returns. Everything optional is new,
+ * so the dashboard keeps working before and after the backend is updated.
+ */
+export interface Dashboard {
+  creator: { name: string; email: string; revenueSharePct: number; terms?: Terms };
+  holdDays: number;
+  codes: { code: string; discountPercent: number; isActive: boolean; signups: number; paying: number }[];
+  counts: { signups: number; paying: number; codeEnteredOnly: number; refunded: number };
+  totals: Record<string, Totals>;
+  monthly: { month: string; currency: string; payments: number; gross: number; net: number; earned: number }[];
+  signups: {
+    code: string; signedUpAt: string; status: SignupStatus; plan: string | null; payments: number;
+    lastPaymentAt: string | null; earned: number; currency: string | null;
+    earningStatus?: EarningStatus | null; readyAt?: string | null;
+  }[];
+  clicks?: { platform: PlatformId; clicks: number }[];
+  /** Newest first. The Withdraw button only appears once the backend sends this. */
+  withdrawals?: Withdrawal[];
+}
+
+export interface Withdrawal { id: string; creatorName?: string; amount: number; currency: string; status: 'requested' | 'paid'; requestedAt: string; paidAt: string | null; reference: string }
+
+export type PayoutMethodType = 'paypal' | 'wise' | 'upi';
+export interface PayoutMethod { type: PayoutMethodType; account: string }
+export interface Profile { name: string; email: string; country: string; contactMethod: ContactMethod; contactValue: string; payoutMethod: PayoutMethod | null }
+
+export interface AdminCreator {
+  id: string; name: string; email: string; isActive: boolean; hasSetPassword: boolean; joinedAt: string;
+  contactMethod: ContactMethod; contactValue: string;
+  code: string; discountPercent: number; terms: Terms;
+  signups: number; paying: number; refunded: number; clicks: number;
+  balances: { currency: string; pending: number; payable: number; paid: number }[];
+}
+export interface WithdrawalRequest { id: string; name: string; email: string; currency: string; amount: number; subscriptions: number; requestedAt: string; payoutMethod: PayoutMethod }
+export interface WithdrawalList { requests: WithdrawalRequest[]; history: Withdrawal[] }
+export interface PublicCode { code: string; creatorName: string; discountPercent: number; isActive: boolean }
+```
