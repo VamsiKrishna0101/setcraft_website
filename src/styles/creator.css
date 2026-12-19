@@ -184,6 +184,17 @@ form.cp-card,.cp-form .cp-card,.cp-dialog form{display:grid;gap:20px;align-conte
 .cm-login .cp-card{position:relative;width:100%;padding-top:40px}
 .cm-login .cp-link{justify-self:center}
 .cm-login .cp-demo-login,.cm-login>.cp-note{justify-content:center;margin-top:22px;text-align:center}
+.cm-login__card{display:grid;gap:18px}
+.cm-login__hint{margin-top:-6px;text-align:center}
+.cm-login__form{display:grid;gap:20px;animation:cm-talk .4s var(--ease)}
+.cm-login__form>.btn{justify-self:stretch}
+.cm-login__row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+.cm-login .cm-login__row .cp-link{justify-self:auto}
+.cm-mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:var(--chip)}
+.cm-mode button{height:42px;padding:0 10px;border-radius:999px;font-size:14px;font-weight:600;color:var(--mute);transition:background .3s var(--ease),color .3s var(--ease),box-shadow .3s var(--ease)}
+.cm-mode button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(26,17,20,.08),0 8px 18px -12px rgba(168,58,40,.55)}
+.cm-sent{padding:12px 14px;border-radius:16px;background:rgba(46,140,87,.1);color:#1f5a38;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.cp .cp-field input.cm-otp{text-align:center;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:28px;font-weight:700;letter-spacing:.45em;padding-left:.45em}
 .cm-peek{display:grid;justify-items:center;margin-top:22px;z-index:1;pointer-events:none}
 .cm-peek__mochi{position:relative;margin:2px 0 -22px}
 .cm-peek__mochi>svg+svg{position:absolute;inset:0;overflow:visible}
@@ -376,3 +387,23 @@ form.cp-card,.cp-form .cp-card,.cp-dialog form{display:grid;gap:20px;align-conte
   .cl-foot span{margin-left:0}
 }
 @media (max-width:350px){.cp-top .brand span{display:none}}
+
+/* Signups per day (creator Overview). One series, ink bars; the hovered day turns coral. */
+.cp-chart__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
+.cp-chart__total{margin-top:2px;font-size:14px;color:var(--mute)}
+.cp-chart__total b{color:var(--ink);font-size:16px}
+.cp-chart__range{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--chip)}
+.cp-chart__range button{height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--mute)}
+.cp-chart__range button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(26,17,20,.1)}
+.cp-chart__plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;height:clamp(170px,24vw,240px);margin-top:22px}
+.cp-chart__axis{display:flex;flex-direction:column;justify-content:space-between;margin-block:-7px;font-size:11px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.cp-chart__area{position:relative;min-width:0}
+.cp-chart__area svg{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
+.cp-chart__grid{stroke:var(--line);stroke-width:1}
+.cp-chart__bar{fill:var(--ink);transition:fill .2s}
+.cp-chart__bar.is-on{fill:var(--coral-deep)}
+.cp-chart__x{display:flex;justify-content:space-between;margin-top:8px;padding-left:24px;font-size:11px;color:var(--mute)}
+.cp-chart__tip{position:absolute;top:-8px;z-index:2;display:grid;gap:1px;padding:8px 12px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:12px;white-space:nowrap;pointer-events:none;transform:translate(-50%,-100%);box-shadow:0 12px 24px -12px rgba(26,17,20,.6)}
+.cp-chart__tip span{color:rgba(243,238,232,.75)}
+.cp-chart__empty{margin-top:12px;text-align:center}
+@media (max-width:640px){.cp-chart__plot{height:180px}}

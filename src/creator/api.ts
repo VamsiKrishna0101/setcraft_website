@@ -72,6 +72,9 @@ export const recordClick = (code: string, platform: PlatformId) => request('POST
 type LoginResult = { token: string; role?: Role };
 export const login = (email: string, password: string) => request<LoginResult>('POST', '/api/creator/login', { email, password });
 /** `credential` is the ID token from Google. The backend must verify it. */
+/** For creators who sign in to the app with Apple or Google: a 6-digit code by email. */
+export const sendLoginCode = (email: string) => request<{ sent: boolean }>('POST', '/api/creator/login/code', { email });
+export const loginWithCode = (email: string, code: string) => request<LoginResult>('POST', '/api/creator/login/code/verify', { email, code });
 export const loginWithGoogle = (credential: string) => request<LoginResult>('POST', '/api/creator/login/google', { credential });
 export const forgotPassword = (email: string) => request('POST', '/api/creator/password/forgot', { email });
 export const setPasswordWithToken = (token: string, password: string) => request<LoginResult>('POST', '/api/creator/password/set', { token, password });

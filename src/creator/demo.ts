@@ -57,7 +57,11 @@ function seed(): Db {
   const dashboard: Dashboard = {
     creator: { name: 'Maya Torres', email: DEMO_CREATOR, revenueSharePct: 0, terms: fixed }, holdDays: 30,
     codes: [{ code: 'MAYA20', discountPercent: 20, isActive: true, signups: 41, paying: 18 }],
-    counts: { signups: 41, paying: 18, codeEnteredOnly: 21, refunded: 2 },
+    counts: { signups: 41, paying: 18, codeEnteredOnly: 21, notPaidYet: 21, refunded: 2 },
+    daily: Array.from({ length: 90 }, (_, i) => {
+      const signups = Math.max(0, Math.round(1.5 + Math.sin(i / 6) * 1.5 + (i > 75 ? 2 : 0) - (i % 7 === 3 ? 2 : 0)));
+      return { date: ago(89 - i).slice(0, 10), signups, paying: Math.floor(signups / 2) };
+    }),
     totals: { USD: { gross: 719.82, tax: 61.4, storeFee: 98.8, net: 559.62, earned: 90, pending: 30, payable: 25, paid: 35 } },
     monthly: [{ month: month(0), currency: 'USD', payments: 6, gross: 239.94, net: 186.5, earned: 30 }, { month: month(1), currency: 'USD', payments: 5, gross: 199.95, net: 155.4, earned: 25 }, { month: month(2), currency: 'USD', payments: 7, gross: 279.93, net: 217.7, earned: 35 }],
     signups: [signup(1, 'Code entered', null, null, null), signup(4, 'Trial', 'Annual', null, null), signup(17, 'Paying', 'Annual', 'pending', 3), signup(23, 'Paying', 'Monthly', 'pending', 9), signup(31, 'Refunded', 'Annual', 'reversed', 17), signup(49, 'Paying', 'Annual', 'ready', 35), signup(88, 'Cancelled', 'Monthly', 'paid', 74)],
@@ -114,6 +118,8 @@ function route(db: Db, method: string, url: URL, b: any, session: Session | null
     return role ? { token: 'demo', role } : fail('That email and password do not match.', 401);
   }
   if (key === 'POST /api/creator/login/google') return { token: 'demo', role: 'creator' };
+  if (key === 'POST /api/creator/login/code') return { sent: true };
+  if (key === 'POST /api/creator/login/code/verify') return b.code === '000000' ? fail('That code is wrong or has expired. Request a new one.', 401) : { token: 'demo', role: 'creator' };
   if (key === 'POST /api/creator/password/set') {
     const c = db.creators.find(x => x.id === db.invites[b.token]) ?? fail('This link has expired or was already used. Ask SetCraft for a new one.', 410);
     c.hasSetPassword = true; delete db.invites[b.token]; return { token: 'demo', role: 'creator' };

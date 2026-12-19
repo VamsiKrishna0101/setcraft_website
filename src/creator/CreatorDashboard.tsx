@@ -67,14 +67,58 @@ function Overview({ d, onWithdraw }: { d: Dashboard; onWithdraw: OnWithdraw }) {
           {d.clicks && <div><dt>Opened your link</dt><dd>{clicks.reduce((s, c) => s + c.clicks, 0).toLocaleString()}</dd></div>}
           <div><dt>Used your code</dt><dd>{d.counts.signups.toLocaleString()}</dd></div>
           <div><dt>Paying members</dt><dd>{d.counts.paying.toLocaleString()}</dd></div>
+          <div><dt>On a trial or not paid yet</dt><dd>{(d.counts.notPaidYet ?? d.counts.codeEnteredOnly).toLocaleString()}</dd></div>
           <div><dt>Refunded</dt><dd>{d.counts.refunded.toLocaleString()}</dd></div>
         </dl>
         {clicks.length > 0 && <><h3>Link opens by platform</h3><ul className="cp-bars">{clicks.map(c => <li key={c.platform}><span>{platforms[c.platform]}</span><i><b style={{ width: `${c.clicks / top * 100}%` }} /></i><em>{compact(c.clicks)}</em></li>)}</ul></>}
       </section>
     </div>
+    {d.daily && <SignupChart daily={d.daily} />}
     {d.codes.length > 1 && <section className="cp-card"><h2>By code</h2><div className="cp-table-wrap"><table className="cp-table"><thead><tr><th>Code</th><th>Discount</th><th>Used</th><th>Paying</th></tr></thead><tbody>{d.codes.map(c => <tr key={c.code}><td><b>{c.code}</b>{!c.isActive && ' (off)'}</td><td>{c.discountPercent}%</td><td>{c.signups}</td><td>{c.paying}</td></tr>)}</tbody></table></div></section>}
     {terms.type === 'percent' && Object.entries(d.totals).map(([cur, t]) => <Calculation key={cur} cur={cur} t={t} share={terms.value} />)}
   </>;
+}
+
+/** Signups per day for the last 30 or 90 days. One series, so no legend; hover or tap a bar for its numbers. */
+function SignupChart({ daily }: { daily: NonNullable<Dashboard['daily']> }) {
+  const [range, setRange] = useState<30 | 90>(30);
+  const [on, setOn] = useState<number | null>(null);
+  const days = daily.slice(-range);
+  const total = days.reduce((n, x) => n + x.signups, 0);
+  const max = Math.max(1, ...days.map(x => x.signups));
+  // An even top keeps the middle gridline on a whole number.
+  const top = max <= 10 ? Math.ceil(max / 2) * 2 : Math.ceil(max / 10) * 10;
+  const w = 100 / Math.max(1, days.length), gap = range === 30 ? 0.9 : 0.35;
+  const day = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const hovered = on == null ? null : days[on];
+  return <section className="cp-card">
+    <div className="cp-chart__head">
+      <div><h2>New members per day</h2><p className="cp-chart__total"><b>{total.toLocaleString()}</b> used your code in the last {range} days</p></div>
+      <div className="cp-chart__range" role="group" aria-label="Time range">
+        {([30, 90] as const).map(r => <button key={r} type="button" aria-pressed={range === r} onClick={() => { setRange(r); setOn(null); }}>{r} days</button>)}
+      </div>
+    </div>
+    <div className="cp-chart__plot" onMouseLeave={() => setOn(null)}>
+      <div className="cp-chart__axis" aria-hidden="true"><span>{top}</span><span>{top / 2}</span><span>0</span></div>
+      <div className="cp-chart__area">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`${total} new members in the last ${range} days`}>
+          {[0, 50, 100].map(y => <line key={y} x1="0" x2="100" y1={y} y2={y} className="cp-chart__grid" vectorEffect="non-scaling-stroke" />)}
+          {days.map((x, i) => {
+            const h = (x.signups / top) * 100;
+            return <g key={x.date}>
+              {x.signups > 0 && <rect x={i * w + gap / 2} width={Math.max(0.2, w - gap)} y={100 - h} height={h} rx={0.6} className={`cp-chart__bar${on === i ? ' is-on' : ''}`} />}
+              <rect x={i * w} width={w} y={0} height={100} fill="transparent" onMouseEnter={() => setOn(i)} onClick={() => setOn(i)} />
+            </g>;
+          })}
+        </svg>
+        {hovered && on != null && <div className="cp-chart__tip" style={{ left: `${Math.min(88, Math.max(12, ((on + 0.5) / days.length) * 100))}%` }}>
+          <strong>{day(hovered.date)}</strong><span>{hovered.signups} used your code</span><span>{hovered.paying} paying now</span>
+        </div>}
+      </div>
+    </div>
+    <div className="cp-chart__x" aria-hidden="true"><span>{days[0] ? day(days[0].date) : ''}</span><span>Today</span></div>
+    {total === 0 && <p className="cp-note cp-chart__empty">Nobody used your code in this period yet. Share your link and new members show up here.</p>}
+  </section>;
 }
 
 function Calculation({ cur, t, share }: { cur: string; t: Totals; share: number }) {
@@ -91,7 +135,7 @@ function Members({ d }: { d: Dashboard }) {
     {d.signups.length === 0 ? <p className="cp-empty">Nobody has used your code yet. Copy your link from Overview and share it in your next post.</p> :
       <div className="cp-table-wrap"><table className="cp-table"><thead><tr><th>Joined</th><th>Code</th><th>Membership</th><th>Plan</th><th>Last payment</th><th>You earn</th>{detailed && <th>Earning</th>}</tr></thead>
         <tbody>{d.signups.map((s, i) => { const e = s.earningStatus ? earningLabel[s.earningStatus] : null; return <tr key={i}><td>{date(s.signedUpAt)}</td><td>{s.code}</td>
-          <td><Pill tone={s.status === 'Paying' ? 'ok' : s.status === 'Refunded' ? 'bad' : 'wait'}>{s.status}</Pill></td><td>{s.plan ?? '–'}</td><td>{date(s.lastPaymentAt)}</td><td><b>{s.currency ? money(s.earned, s.currency) : '–'}</b></td>
+          <td><Pill tone={s.status === 'Paying' ? 'ok' : s.status === 'Refunded' ? 'bad' : 'wait'}>{s.status === 'Not paid yet' ? 'Trial or not paid yet' : s.status}</Pill></td><td>{s.plan ?? '–'}</td><td>{date(s.lastPaymentAt)}</td><td><b>{s.currency ? money(s.earned, s.currency) : '–'}</b></td>
           {detailed && <td>{e ? <Pill tone={e[1]}>{e[0]}{s.earningStatus === 'pending' && s.readyAt ? ` until ${date(s.readyAt)}` : ''}</Pill> : '–'}</td>}</tr>; })}</tbody></table></div>}
   </section>;
 }

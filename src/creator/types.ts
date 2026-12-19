@@ -65,7 +65,7 @@ export interface Page<T> { items: T[]; total: number; page: number; pageSize: nu
 export interface Invite { creatorId: string; name: string; email: string; code: string; inviteUrl: string; expiresAt: string; contactMethod: ContactMethod; contactValue: string }
 
 export interface Totals { gross: number; tax: number; storeFee: number; net: number; earned: number; pending: number; payable: number; paid: number; /** Withdrawal asked for, not sent yet. */ requested?: number }
-export type SignupStatus = 'Code entered' | 'Trial' | 'Paying' | 'Cancelled' | 'Refunded';
+export type SignupStatus = 'Code entered' | 'Not paid yet' | 'Trial' | 'Paying' | 'Cancelled' | 'Refunded';
 export type EarningStatus = 'pending' | 'ready' | 'requested' | 'paid' | 'reversed';
 
 /**
@@ -76,7 +76,9 @@ export interface Dashboard {
   creator: { name: string; email: string; revenueSharePct: number; terms?: Terms };
   holdDays: number;
   codes: { code: string; discountPercent: number; isActive: boolean; signups: number; paying: number }[];
-  counts: { signups: number; paying: number; codeEnteredOnly: number; refunded: number };
+  counts: { signups: number; paying: number; codeEnteredOnly: number; notPaidYet?: number; refunded: number };
+  /** Signups per day, oldest first (the last 90 days). */
+  daily?: { date: string; signups: number; paying: number }[];
   totals: Record<string, Totals>;
   monthly: { month: string; currency: string; payments: number; gross: number; net: number; earned: number }[];
   signups: {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Mochi } from '../components/mochi/Mochi';
-import { forgotPassword, GOOGLE_CLIENT_ID, isDemo, login, loginWithGoogle, session, setPasswordWithToken, type Session } from './api';
+import { forgotPassword, GOOGLE_CLIENT_ID, isDemo, login, loginWithCode, loginWithGoogle, sendLoginCode, session, setPasswordWithToken, type Session } from './api';
 import { isEmail } from './format';
 import { Bubble, ErrorNote, Field, message, PublicActions, Shell } from './ui';
 
@@ -50,13 +50,19 @@ function GoogleSignIn({ onCredential, onMissing }: { onCredential: (credential: 
 }
 
 export function Login() {
+  // Creators log in with their SetCraft app account: its password, or a code by email
+  // for people who use Apple or Google sign-in in the app.
+  const [mode, setMode] = useState<'password' | 'code'>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [focus, setFocus] = useState<'email' | 'password' | null>(null);
   const hiding = focus === 'password' && !busy;
-  const say = busy ? 'Opening the door… 🚪' : hiding ? 'I’m not looking! 🙈' : error ? 'Hmm, let’s try that again.' : focus === 'email' ? 'Ooh, who is it? 👀' : 'You’re back! 🧡';
+  const say = busy ? 'Opening the door… 🚪' : hiding ? 'I’m not looking! 🙈' : error ? 'Hmm, let’s try that again.'
+    : codeSentTo ? 'Check your inbox! 📬' : focus === 'email' ? 'Ooh, who is it? 👀' : 'You’re back! 🧡';
   const go = async (e: string, p: string) => {
     setBusy(true); setError(null);
     try { enter(await login(e, p)); } catch (x) { setError(message(x)); setBusy(false); }
@@ -70,6 +76,20 @@ export function Login() {
     if (!isEmail(email) || !password) { setError('Enter your email and password.'); return; }
     void go(email.trim().toLowerCase(), password);
   };
+  const sendCode = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!isEmail(email)) { setError('Enter the email of your SetCraft account.'); return; }
+    setBusy(true); setError(null);
+    try { await sendLoginCode(email.trim().toLowerCase()); setCodeSentTo(email.trim().toLowerCase()); setCode(''); }
+    catch (x) { setError(message(x)); } finally { setBusy(false); }
+  };
+  const submitCode = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!codeSentTo || !/^\d{6}$/.test(code)) { setError('Enter the 6-digit code from the email.'); return; }
+    setBusy(true); setError(null);
+    try { enter(await loginWithCode(codeSentTo, code)); } catch (x) { setError(message(x)); setBusy(false); }
+  };
+  const switchTo = (next: 'password' | 'code') => { setMode(next); setError(null); setCodeSentTo(null); setCode(''); };
   return <Shell narrow skin actions={<a className="btn btn--solid btn--sm" href="/creator/apply">Join</a>}>
     <section className="cp-auth cm-login">
       <h1 className="display">Welcome back</h1>
@@ -81,16 +101,38 @@ export function Login() {
           <svg viewBox="0 0 200 200" width="168" height="168"><g className="cm-paw"><ellipse cx="52" cy="176" rx="18" ry="13" /></g><g className="cm-paw cm-paw--right"><ellipse cx="148" cy="176" rx="18" ry="13" /></g></svg>
         </div>
       </div>
-      <form className="cp-card" onSubmit={submit} noValidate>
-        <Field label="Email">{p => <input {...p} type="email" autoComplete="username" value={email} onFocus={() => setFocus('email')} onBlur={() => setFocus(null)} onChange={e => { setEmail(e.target.value); setError(null); }} />}</Field>
-        <Field label="Password">{p => <input {...p} type="password" autoComplete="current-password" value={password} onFocus={() => setFocus('password')} onBlur={() => setFocus(null)} onChange={e => { setPassword(e.target.value); setError(null); }} />}</Field>
-        <ErrorNote>{error}</ErrorNote>
-        <button className="btn btn--solid" type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-        <GoogleSignIn onCredential={google} onMissing={() => setError('Google sign-in needs a client ID. Add VITE_GOOGLE_CLIENT_ID to .env.local (steps are in .env.example), then restart.')} />
-        <a className="cp-link" href="/creator/forgot">Forgot your password?</a>
-      </form>
+      <div className="cp-card cm-login__card">
+        <p className="cp-note cm-login__hint">Use the same account as the SetCraft app.</p>
+        <div className="cm-mode" role="tablist" aria-label="How to log in">
+          <button type="button" role="tab" aria-selected={mode === 'password'} onClick={() => switchTo('password')}>App password</button>
+          <button type="button" role="tab" aria-selected={mode === 'code'} onClick={() => switchTo('code')}>Email me a code</button>
+        </div>
+        {mode === 'password' ? <form className="cm-login__form" onSubmit={submit} noValidate>
+          <Field label="Email">{p => <input {...p} type="email" autoComplete="username" value={email} onFocus={() => setFocus('email')} onBlur={() => setFocus(null)} onChange={e => { setEmail(e.target.value); setError(null); }} />}</Field>
+          <Field label="Password">{p => <input {...p} type="password" autoComplete="current-password" value={password} onFocus={() => setFocus('password')} onBlur={() => setFocus(null)} onChange={e => { setPassword(e.target.value); setError(null); }} />}</Field>
+          <ErrorNote>{error}</ErrorNote>
+          <button className="btn btn--solid" type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+          <GoogleSignIn onCredential={google} onMissing={() => setError('Google sign-in needs a client ID. Add VITE_GOOGLE_CLIENT_ID to .env.local (steps are in .env.example), then restart.')} />
+          <button type="button" className="cp-link" onClick={() => switchTo('code')}>Forgot it, or use Apple/Google in the app? Get a code</button>
+        </form>
+        : !codeSentTo ? <form className="cm-login__form" onSubmit={sendCode} noValidate>
+          <Field label="Email" hint="We’ll email you a 6-digit code. It works for 10 minutes.">{p => <input {...p} type="email" autoComplete="username" value={email} onFocus={() => setFocus('email')} onBlur={() => setFocus(null)} onChange={e => { setEmail(e.target.value); setError(null); }} />}</Field>
+          <ErrorNote>{error}</ErrorNote>
+          <button className="btn btn--solid" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send me a code'}</button>
+        </form>
+        : <form className="cm-login__form" onSubmit={submitCode} noValidate>
+          <p className="cm-sent" role="status">If <b>{codeSentTo}</b> belongs to a SetCraft creator, a code is on its way.</p>
+          <Field label="6-digit code">{p => <input {...p} className="cm-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={code} onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(null); }} />}</Field>
+          <ErrorNote>{error}</ErrorNote>
+          <button className="btn btn--solid" type="submit" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Log in'}</button>
+          <div className="cm-login__row">
+            <button type="button" className="cp-link" onClick={() => { setCodeSentTo(null); setError(null); }}>Use another email</button>
+            <button type="button" className="cp-link" disabled={busy} onClick={() => void sendCode()}>Send a new code</button>
+          </div>
+        </form>}
+      </div>
       {isDemo ? <div className="cp-demo-login"><button className="btn btn--ghost btn--sm" onClick={() => go('admin@demo.test', 'demo')}>Demo: super admin</button><button className="btn btn--ghost btn--sm" onClick={() => go('maya@demo.test', 'demo')}>Demo: creator</button></div>
-        : <p className="cp-note">New here? <a className="textlink" href="/creator/apply">Apply to join</a>. You get a login when we accept you.</p>}
+        : <p className="cp-note">New here? <a className="textlink" href="/creator/apply">Apply to join</a>. Once we accept you, you log in with your SetCraft app account.</p>}
     </section>
   </Shell>;
 }
