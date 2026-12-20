@@ -1,11 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { changePassword, fetchDashboard, fetchProfile, requestWithdrawal, savePayoutMethod, session, updateProfile } from './api';
-import { passwordError } from './Auth';
-import { countries } from './countries';
-import { compact, contactMethods, date, money, monthName, payoutMethods, platforms, termsText, trackedLink } from './format';
-import type { ContactMethod, Dashboard, EarningStatus, PayoutMethodType, PlatformId, Profile, Terms, Totals } from './types';
-import { Choice, CopyButton, Dialog, ErrorNote, Field, message, Pill, Shell, signOut, Tabs, useLoad, useTab } from './ui';
+import { fetchDashboard, fetchProfile, requestWithdrawal } from './api';
+import { compact, date, money, monthName, payoutMethods, platforms, termsText } from './format';
+import type { Dashboard, EarningStatus, Terms, Totals } from './types';
+import { CopyButton, Dialog, ErrorNote, message, Pill, Shell, signOut, Tabs, useLoad, useTab } from './ui';
 
 const tabs = [['overview', 'Overview'], ['members', 'Members'], ['payouts', 'Payouts'], ['account', 'Account']] as const;
 
@@ -22,8 +20,8 @@ export function CreatorDashboard() {
         <Tabs value={tab} onChange={setTab} items={tabs} />
         {tab === 'overview' && <Overview d={data} onWithdraw={setWithdraw} />}
         {tab === 'members' && <Members d={data} />}
-        {tab === 'payouts' && <Payouts d={data} toAccount={() => setTab('account')} onWithdraw={setWithdraw} />}
-        {tab === 'account' && <Account onSaved={reload} />}
+        {tab === 'payouts' && <Payouts d={data} onWithdraw={setWithdraw} />}
+        {tab === 'account' && <Account d={data} />}
         {withdraw && <WithdrawDialog {...withdraw} onClose={() => setWithdraw(null)} toAccount={() => { setWithdraw(null); setTab('account'); }} onDone={() => { setWithdraw(null); setTab('payouts'); void reload(); }} />}
       </>}
     </div>
@@ -48,7 +46,7 @@ function Balances({ d, onWithdraw }: { d: Dashboard; onWithdraw: OnWithdraw }) {
 }
 
 function Overview({ d, onWithdraw }: { d: Dashboard; onWithdraw: OnWithdraw }) {
-  const terms = termsOf(d), [from, setFrom] = useState<PlatformId>('tiktok');
+  const terms = termsOf(d);
   const active = d.codes.filter(c => c.isActive), main = active[0];
   const clicks = [...(d.clicks ?? [])].sort((a, b) => b.clicks - a.clicks), top = Math.max(1, ...clicks.map(c => c.clicks));
   return <>
@@ -57,8 +55,6 @@ function Overview({ d, onWithdraw }: { d: Dashboard; onWithdraw: OnWithdraw }) {
       <section className="cp-card"><h2>Share your code</h2>
         {!main ? <p className="cp-note">You don’t have an active code right now. Contact SetCraft to turn it back on.</p> : <>
           <div className="cp-code"><div><strong>{main.code}</strong><span>{main.discountPercent}% off for your followers</span></div><CopyButton text={main.code} label="Copy code" /></div>
-          <Field label="Where will you post it?" hint="Each platform gets its own link, so you can see where your clicks come from.">{p => <select {...p} value={from} onChange={e => setFrom(e.target.value as PlatformId)}>{Object.entries(platforms).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>}</Field>
-          <div className="cp-linkbox"><span>{trackedLink(main.code, from).replace(/^https?:\/\//, '')}</span><CopyButton text={trackedLink(main.code, from)} label="Copy link" /></div>
         </>}
         <p className="cp-deal"><b>Your deal</b>{termsText(terms)}</p>
       </section>
@@ -140,10 +136,10 @@ function Members({ d }: { d: Dashboard }) {
   </section>;
 }
 
-function Payouts({ d, toAccount, onWithdraw }: { d: Dashboard; toAccount: () => void; onWithdraw: OnWithdraw }) {
+function Payouts({ d, onWithdraw }: { d: Dashboard; onWithdraw: OnWithdraw }) {
   return <>
     <Balances d={d} onWithdraw={onWithdraw} />
-    <p className="cp-note">Withdraw your ready balance any day you like. The money goes to the account in <button className="textlink" onClick={toAccount}>your payout details</button>.</p>
+    <p className="cp-note">Earnings become ready {d.holdDays} days after each payment. SetCraft sends your payouts and will contact you to set up how you get paid.</p>
     {d.monthly.length > 0 && <section className="cp-card"><h2>Earned by month</h2><div className="cp-table-wrap"><table className="cp-table"><thead><tr><th>Month</th><th>Payments from members</th><th>You earned</th></tr></thead><tbody>{d.monthly.map(m => <tr key={m.month + m.currency}><td>{monthName(m.month)}</td><td>{m.payments}</td><td><b>{money(m.earned, m.currency)}</b></td></tr>)}</tbody></table></div></section>}
     {d.withdrawals && <section className="cp-card"><h2>Your withdrawals</h2>{d.withdrawals.length === 0 ? <p className="cp-empty">No withdrawals yet. As soon as an earning is ready, you can withdraw it here.</p> : <div className="cp-table-wrap"><table className="cp-table"><thead><tr><th>Asked on</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>{d.withdrawals.map(w => <tr key={w.id}><td>{date(w.requestedAt)}</td><td><b>{money(w.amount, w.currency)}</b></td><td>{w.status === 'paid' ? <Pill tone="ok">Paid {date(w.paidAt)}</Pill> : <Pill>On its way</Pill>}</td><td>{w.reference || '–'}</td></tr>)}</tbody></table></div>}</section>}
   </>;
@@ -164,58 +160,22 @@ function WithdrawDialog({ currency, amount, onClose, onDone, toAccount }: Amount
   </Dialog>;
 }
 
-function Account({ onSaved }: { onSaved: () => void }) {
-  const { data, setData, error, reload } = useLoad(fetchProfile);
-  if (!data) return error ? <section className="cp-state"><ErrorNote>{error}</ErrorNote><button className="btn btn--ghost btn--sm" onClick={reload}>Try again</button></section> : <p className="cp-note">Loading your account…</p>;
-  return <div className="cp-cols"><ProfileForm p={data} onSaved={p => { setData(p); onSaved(); }} /><div className="cp-stack"><PayoutForm p={data} onSaved={setData} /><PasswordForm /></div></div>;
-}
-
-/** Busy, error and "saved" handling shared by the three account forms. */
-function useSave() {
-  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [saved, setSaved] = useState(false);
-  const run = async (job: () => Promise<void>) => { setBusy(true); setError(null); setSaved(false); try { await job(); setSaved(true); } catch (e) { setError(message(e)); } finally { setBusy(false); } };
-  return { busy, error, setError, saved, run };
-}
-const Save = ({ s, label }: { s: ReturnType<typeof useSave>; label: string }) => <><ErrorNote>{s.error}</ErrorNote><div className="cp-save"><button className="btn btn--solid btn--sm" type="submit" disabled={s.busy}>{s.busy ? 'Saving…' : label}</button><span role="status">{s.saved ? 'Saved' : ''}</span></div></>;
-
-function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void }) {
-  const [v, setV] = useState({ name: p.name, country: p.country, contactMethod: p.contactMethod, contactValue: p.contactValue });
-  const s = useSave();
-  const submit = (e: FormEvent) => { e.preventDefault(); if (!v.name.trim() || !v.contactValue.trim()) { s.setError('Enter your name and contact details.'); return; } void s.run(async () => onSaved(await updateProfile({ ...v, name: v.name.trim(), contactValue: v.contactValue.trim() }))); };
-  return <form className="cp-card" onSubmit={submit} noValidate><h2>Profile</h2>
-    <Field label="Name">{a => <input {...a} type="text" autoComplete="name" value={v.name} onChange={e => setV({ ...v, name: e.target.value })} />}</Field>
-    <Field label="Email" hint="You log in with this address. Contact SetCraft to change it.">{a => <input {...a} type="email" value={p.email} readOnly />}</Field>
-    <Field label="Country">{a => <select {...a} autoComplete="country" value={v.country} onChange={e => setV({ ...v, country: e.target.value })}>{countries.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>}</Field>
-    <Choice legend="Best way to reach you" value={v.contactMethod} options={Object.entries(contactMethods) as [ContactMethod, string][]} onChange={m => setV({ ...v, contactMethod: m, contactValue: m === 'email' ? p.email : '' })} />
-    {v.contactMethod !== 'email' && <Field label={v.contactMethod === 'whatsapp' || v.contactMethod === 'sms' ? 'Number, with country code' : 'Username'}>{a => <input {...a} type="text" autoCapitalize="none" value={v.contactValue} onChange={e => setV({ ...v, contactValue: e.target.value })} />}</Field>}
-    <Save s={s} label="Save profile" />
-  </form>;
-}
-
-function PayoutForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void }) {
-  const [type, setType] = useState<PayoutMethodType>(p.payoutMethod?.type ?? 'paypal');
-  const [account, setAccount] = useState(p.payoutMethod?.account ?? ''), [password, setPassword] = useState('');
-  const s = useSave(), m = payoutMethods[type];
-  const submit = (e: FormEvent) => { e.preventDefault(); if (account.trim().length < 3 || !password) { s.setError(`Enter your ${m.label} and your current password.`); return; } void s.run(async () => { onSaved(await savePayoutMethod({ type, account: account.trim() }, password)); setPassword(''); }); };
-  return <form className="cp-card" onSubmit={submit} noValidate><h2>Payout details</h2>
-    {!p.payoutMethod && <p className="cp-warn">Add these so you can withdraw your earnings.</p>}
-    <Choice legend="Get paid with" value={type} options={(Object.entries(payoutMethods) as [PayoutMethodType, { name: string }][]).map(([k, x]) => [k, x.name] as const)} onChange={t => { setType(t); setAccount(t === p.payoutMethod?.type ? p.payoutMethod.account : ''); }} />
-    <Field label={m.label} hint="Never enter a card number, bank password or PIN here.">{a => <input {...a} type="text" autoCapitalize="none" autoComplete="off" placeholder={m.placeholder} value={account} onChange={e => setAccount(e.target.value)} />}</Field>
-    <Field label="Current SetCraft password" hint="We ask so nobody else can redirect your money. Only use Google to log in? Set a password first with “Forgot your password?” on the login page.">{a => <input {...a} type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />}</Field>
-    <Save s={s} label="Save payout details" />
-  </form>;
-}
-
-function PasswordForm() {
-  const [current, setCurrent] = useState(''), [next, setNext] = useState('');
-  const s = useSave();
-  const submit = (e: FormEvent) => {
-    e.preventDefault(); const bad = !current ? 'Enter your current password.' : passwordError(next); if (bad) { s.setError(bad); return; }
-    void s.run(async () => { const r = await changePassword(current, next); session.set({ token: r.token, role: 'creator' }); setCurrent(''); setNext(''); });
-  };
-  return <form className="cp-card" onSubmit={submit} noValidate><h2>Change password</h2>
-    <Field label="Current password">{a => <input {...a} type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} />}</Field>
-    <Field label="New password" hint="At least 10 characters. This logs you out on other devices.">{a => <input {...a} type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} />}</Field>
-    <Save s={s} label="Change password" />
-  </form>;
+/**
+ * Read-only for now: the backend has no profile, payout-details or password endpoints yet.
+ * Creators sign in with their SetCraft app account, so the password is changed in the app.
+ */
+function Account({ d }: { d: Dashboard }) {
+  const terms = termsOf(d);
+  return <div className="cp-cols">
+    <section className="cp-card"><h2>Your account</h2>
+      <p className="cp-deal"><b>Name</b>{d.creator.name}</p>
+      <p className="cp-deal"><b>Email</b>{d.creator.email}</p>
+      <p className="cp-note">You log in with your SetCraft app email and password. To change your password, use the SetCraft app. To change your email, contact SetCraft.</p>
+    </section>
+    <section className="cp-card"><h2>Your deal</h2>
+      <p className="cp-deal"><b>Your code{d.codes.length > 1 ? 's' : ''}</b>{d.codes.map(c => `${c.code} (${c.discountPercent}% off${c.isActive ? '' : ', off'})`).join(', ')}</p>
+      <p className="cp-deal"><b>What you earn</b>{termsText(terms)}</p>
+      <p className="cp-note">SetCraft sends your payouts. We will contact you to set up how you get paid.</p>
+    </section>
+  </div>;
 }
